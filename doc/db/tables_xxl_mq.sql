@@ -48,7 +48,8 @@ CREATE TABLE `xxl_mq_message`(
     PRIMARY KEY (`id`),
     KEY `i_t_s_p_e_i` (`topic`, `status`, `partition_id`, `effect_time`, `id`),
     KEY `i_t_s` (`topic`, `status`),
-    KEY `i_cuuid` (`consume_instance_uuid`)
+    KEY `i_cuuid` (`consume_instance_uuid`),
+    KEY `i_biz_id` (`biz_id`)
 ) ENGINE = InnoDB  DEFAULT CHARSET = utf8mb4 COMMENT ='消息数据表';
 
 CREATE TABLE `xxl_mq_message_archive` (
@@ -67,7 +68,8 @@ CREATE TABLE `xxl_mq_message_archive` (
     PRIMARY KEY (`id`),
     KEY `i_t_s_p_e_i` (`topic`, `status`, `partition_id`, `effect_time`, `id`),
     KEY `i_t_s` (`topic`, `status`),
-    KEY `i_cuuid` (`consume_instance_uuid`)
+    KEY `i_cuuid` (`consume_instance_uuid`),
+    KEY `i_biz_id` (`biz_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='消息数据归档表';
 
 CREATE TABLE `xxl_mq_message_report`(
@@ -113,12 +115,12 @@ CREATE TABLE `xxl_mq_application` (
 CREATE TABLE `xxl_mq_user` (
      `id`            int(11) NOT NULL AUTO_INCREMENT COMMENT '用户ID',
      `username`      varchar(50) NOT NULL COMMENT '账号',
-     `password`      varchar(50) NOT NULL COMMENT '密码',
-     `user_token`    varchar(50) DEFAULT NULL COMMENT '登录token',
+     `password`      varchar(100) NOT NULL COMMENT '密码加密信息',
+     `token`         varchar(100) DEFAULT NULL COMMENT '登录token',
      `status`        tinyint(4)  NOT NULL COMMENT '状态：0-正常、1-禁用',
      `real_name`     varchar(50) DEFAULT NULL COMMENT '真实姓名',
      `role`          varchar(20) NOT NULL COMMENT '角色：ADMIN-管理员，NORMAL-普通用户',
-     `permission`    varchar(255) DEFAULT NULL COMMENT '权限：服务ID列表，多个逗号分割',
+     `appnames`      varchar(255) DEFAULT NULL COMMENT '授权服务：服务ID列表，多个逗号分割',
      `add_time`      datetime    NOT NULL COMMENT '新增时间',
      `update_time`   datetime    NOT NULL COMMENT '更新时间',
      PRIMARY KEY (`id`),
@@ -136,9 +138,9 @@ CREATE TABLE `xxl_mq_access_token` (
 
 ## —————————————————————— init data ——————————————————
 
-INSERT INTO `xxl_mq_user`(`id`, `username`, `password`, `user_token`, `status`, `real_name`, `role`, `add_time`, `update_time`)
-VALUES (1, 'admin', 'e10adc3949ba59abbe56e057f20f883e', '', 0, 'Jack', 'ADMIN', now(), now()),
-       (2, 'user', 'e10adc3949ba59abbe56e057f20f883e', '', 0, 'Lucy', 'NORMAL', now(), now());
+INSERT INTO `xxl_mq_user`(`id`, `username`, `password`, `token`, `status`, `real_name`, `role`, `add_time`, `update_time`)
+VALUES (1, 'admin', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', '', 0, 'Jack', 'ADMIN', now(), now()),
+       (2, 'user', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', '', 0, 'Lucy', 'NORMAL', now(), now());
 
 INSERT INTO `xxl_mq_access_token` (id, `access_token`, `status`, add_time, update_time)
 VALUES (1, 'defaultaccesstoken', 0, now(), now());

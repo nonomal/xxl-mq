@@ -6,22 +6,10 @@
     <parent>
         <groupId>com.xuxueli</groupId>
         <artifactId>xxl-mq-samples</artifactId>
-        <version>1.4.2-SNAPSHOT</version>
+        <version>1.9.2-SNAPSHOT</version>
     </parent>
     <artifactId>xxl-mq-samples-springboot</artifactId>
     <packaging>jar</packaging>
-
-    <dependencyManagement>
-        <dependencies>
-            <dependency>
-                <groupId>org.springframework.boot</groupId>
-                <artifactId>spring-boot-starter-parent</artifactId>
-                <version>${spring-boot.version}</version>
-                <type>pom</type>
-                <scope>import</scope>
-            </dependency>
-        </dependencies>
-    </dependencyManagement>
 
     <dependencies>
 
@@ -45,7 +33,6 @@
         <dependency>
             <groupId>com.xuxueli</groupId>
             <artifactId>xxl-mq-core</artifactId>
-            <version>${parent.version}</version>
         </dependency>
 
     </dependencies>
@@ -63,10 +50,6 @@
                         </goals>
                     </execution>
                 </executions>
-                <!-- devtools -->
-                <configuration>
-                    <fork>true</fork>
-                </configuration>
             </plugin>
         </plugins>
     </build>

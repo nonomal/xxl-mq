@@ -15,7 +15,7 @@
 ## 一、简介
 
 ### 1.1 概述
-XXL-MQ是一个轻量级分布式消息队列，具备“轻量级、分布式、高吞吐（单机TPS 10W+）、海量消息（亿级）” 等特性，支持 “并行消息、串行消息、分片消息、广播消息、延迟消息、失败重试消息”多消息类型，现已开放源代码，开箱即用。
+XXL-MQ是一个轻量级分布式消息队列，具备“轻量级、分布式、高吞吐、海量消息” 等特性，支持 “并行消息、串行消息、分片消息、广播消息、延迟消息、失败重试消息”多消息类型，现已开放源代码，开箱即用。
 
 ### 1.2 特性
 
@@ -23,8 +23,8 @@ XXL-MQ是一个轻量级分布式消息队列，具备“轻量级、分布式�
 - 2、轻量级: 除存储层（可选，支持MySQL/TiDB），无第三方依赖；部署及运维低成本、轻量级。 
 - 3、水平扩展：得益于存算分离系统设计，消息中心为无状态服务；消息中心（Broker）及消费者（Client）均支持集群扩展部署，线形提升消息生产及吞吐能力；
 - 4、高可用/HA：消息中心内置注册发现能力，支持Broker服务以及Topic消费者动态注册；消息中心与消费者单节点故障时，可自动摘除故障节点，实现消息吞吐及消费故障转移；
-- 5、高吞吐：消息生产及消费链路进行批量、并行及异步系统设计，消息存储进行冷数据及时清理归档设计，实现消息高吞吐（Mysql存储单机吞吐1W；TiDB存储单机吞吐10W）。
-- 6、海量消息：消息存储基于DB实现，支持Mysql、TiDB多存储介质；消息存储进行冷热设计，并滚动式清理归档，支持海量消息堆积（Mysql存储支持千万级；TiDB存储支持10亿级/理论无上限）。
+- 5、高吞吐：消息生产及消费链路进行批量、并行及异步系统设计，消息存储进行冷数据及时清理归档设计，实现消息高吞吐且支持水平扩容（Mysql存储单机吞吐10W/秒；TiDB存储单机吞吐50W/秒）；
+- 6、海量消息：消息存储基于DB实现，支持Mysql、TiDB多存储介质；消息存储进行冷热设计，支持海量消息堆积（Mysql存储支持亿级；TiDB存储支持100亿级）；支持滚动式清理归档，开启后理论无容量上限；
 - 7、存算分离：消息中心（Broker）设计为无状态服务，提供主题及消息控制台管理能力以及消息RPC服务能力，与消息存储层解耦；
 - 8、跨语言/OpenAPI：提供语言无关的消息中心 OpenAPI（RESTFUL 格式），提供消息生产、拉取及消费等能力，实现多语言支持；
 - 9、实时性：消息中心与消费者基于JsonRpc进行吞吐消费，支持毫秒级生产投递、秒级消费感知，延迟消息基于时间轮机制支持零延迟消费感知；
@@ -116,7 +116,7 @@ Kafka、RabbitMQ等流行消息中间件，具备高吞吐及高性能等优势�
 ### 1.5 环境
 
 - Maven：3.9+
-- Jdk：8+
+- Jdk：17+ (说明：版本1.5开始要求Jdk17；历史旧版本支持Jdk1.8)
 - Mysql：8.0+
 
 ## 二、快速入门
@@ -130,7 +130,7 @@ Kafka、RabbitMQ等流行消息中间件，具备高吞吐及高性能等优势�
 ``` 
 消息中心支持集群部署，集群情况下各节点务必连接同一个mysql实例;
 
-> 注意：消息中心数据库，原生兼容支持 "MySQL、TIDB" 两种存储方式，前者支持千万级消息堆积，后者支持10亿级别消息堆积（TIDB理论上无上限）；
+> 注意：消息中心数据库，原生兼容支持 "MySQL、TIDB" 多存储介质；消息存储进行冷热设计，支持海量消息堆积（Mysql存储支持亿级；TiDB存储支持100亿级）；支持滚动式清理归档，开启后理论无容量上限；
 > 可视情况选择使用，当选择TIDB时，仅需要修改消息中心数据库连接jdbc地址配置即可，其他部分如SQL和驱动兼容MySQL和TIDB使用，不需修改。
 
 
@@ -177,11 +177,11 @@ xxl.mq.i18n=zh_CN
 #### 步骤二：消息中心部署：  
 如果已经正确进行上述配置，可将项目编译打包部署。
 
-消息中心访问地址：http://127.0.0.1:8080/xxl-mq-admin  (该地址接入方项目将会使用到)。
+消息中心访问地址：http://127.0.0.1:8080  (该地址接入方项目将会使用到)。
 
 默认登录账号 "admin/123456", 登录后运行界面如下图所示。
 
-![输入图片说明](https://www.xuxueli.com/doc/static/xxl-mq/images/img_01.png "在这里输入图片标题")
+![输入图片说明](https://www.xuxueli.com/project/static/xxl-mq/images/img_01.png "在这里输入图片标题")
 
 至此“消息中心”项目已经部署成功。
 
@@ -197,19 +197,28 @@ xxl.mq.i18n=zh_CN
 - 下载镜像
 
 ```
-// Docker地址：https://hub.docker.com/r/xuxueli/xxl-mq-admin/
-docker pull xuxueli/xxl-mq-admin
+/**
+* Docker地址：https://hub.docker.com/r/xuxueli/xxl-mq-admin/     
+* 建议指定版本号拉取镜像；
+*/ 
+docker pull xuxueli/xxl-mq-admin:{指定版本}
 ```
 
 - 创建容器并运行
 
 ```
 /**
-* 如需自定义 mysql 等配置，可通过 "-e PARAMS" 指定，参数格式 PARAMS="--key=value  --key2=value2" ；
-* 配置项参考文件：/xxl-mq/xxl-mq-admin/src/main/resources/application.properties
-* 如需自定义 JVM内存参数 等配置，可通过 "-e JAVA_OPTS" 指定，参数格式 JAVA_OPTS="-Xmx512m" ；
+* 如需自定义 “项目配置文件” 中配置项，比如 mysql 配置，可通过 "-e PARAMS" 指定，参数格式: -e PARAMS="--key=value --key2=value2"；
+* （配置项参考文件：/xxl-mq/xxl-mq-admin/src/main/resources/application.properties）
+* 如需自定义 “JVM内存参数”，可通过 "-e JAVA_OPTS" 指定，参数格式: -e JAVA_OPTS="-Xmx512m"
+* 如需自定义 “日志文件目录”，可通过 "-e LOG_HOME" 指定，参数格式: -e LOG_HOME=/data/applogs
 */
-docker run -e PARAMS="--spring.datasource.url=jdbc:mysql://127.0.0.1:3306/xxl_mq?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&serverTimezone=Asia/Shanghai" -p 8080:8080 -v /tmp:/data/applogs --name xxl-mq-admin  -d xuxueli/xxl-mq-admin:{指定版本}
+docker run -d \
+-e PARAMS="--spring.datasource.url=jdbc:mysql://127.0.0.1:3306/xxl_mq?useUnicode=true&characterEncoding=UTF-8&autoReconnect=true&serverTimezone=Asia/Shanghai" \
+-p 8080:8080 \
+-v /tmp:/data/applogs \
+--name xxl-mq-admin \
+xuxueli/xxl-mq-admin:{指定版本}
 ```
 
 
@@ -232,9 +241,10 @@ docker run -e PARAMS="--spring.datasource.url=jdbc:mysql://127.0.0.1:3306/xxl_mq
 
 ```
 # 消息中心根地址 [必填]；支持配置多个，建议域名方式配置；
-xxl.mq.admin.address=http://127.0.0.1:8080/xxl-mq-admin
+xxl.mq.admin.address=http://127.0.0.1:8080
 # 通讯TOKEN [必填]：非空时启用；
 xxl.mq.admin.accesstoken=defaultaccesstoken
+
 # 客户端AppName [必填]：与消息主题/Topic自动绑定；
 xxl.mq.client.appname=xxl-mq-sample
 # 客户端通讯超时时间[选填]，单位秒；默认3s；
@@ -386,12 +396,12 @@ public void consume() {
 ### 2.6 功能测试 & 性能测试
 
 依次启动 “消息中心”、 "springboot版本示例项目"、"frameless版本示例项目"，访问地址如下：
-- 消息中心：http://127.0.0.1:8080/xxl-mq-admin
+- 消息中心：http://127.0.0.1:8080
 - "springboot版本示例项目"：http://127.0.0.1:8081/
 
 访问部署成功的 "springboot版本示例项目" 地址，浏览器访问展示如下如下：
 
-![输入图片说明](https://www.xuxueli.com/doc/static/xxl-mq/images/img_02.png "在这里输入图片标题")
+![输入图片说明](https://www.xuxueli.com/project/static/xxl-mq/images/img_02.png "在这里输入图片标题")
 
 该示例项目已经提供了多个消息生产与消费的实例：
 
@@ -399,14 +409,14 @@ public void consume() {
 连续点击 "并行消费" 按钮3次，将会生产3条并行消息；
 
 进入消息中心 "消息管理" 菜单，输入指定“topic = topic_sample” 查询，消息数据如下：
-![输入图片说明](https://www.xuxueli.com/doc/static/xxl-mq/images/img_06.png "在这里输入图片标题")
+![输入图片说明](https://www.xuxueli.com/project/static/xxl-mq/images/img_06.png "在这里输入图片标题")
 
 并行消费逻辑说明：
 - 分区范围：进入“服务管理”菜单，可以看到消费者服务（xxl-mq-sample）注册节点数为2。消息中心固定总分区数 1W，因此2个客户端各自负责分区范围为 [1, 5000]、[5001, 10000]。
 - 并行逻辑：进入“主题管理”才看，可以看到 “topic = topic_sample” 的 “分区策略” 选择为 “轮询”；消息分区路由将会依次分配给2个注册节点，因此 partitionId（分区ID）依次为 “1、5001、1”，符合预期。 
 
 点击 “查看消费轨迹”按钮，支持查看消息轨迹日志，包括生产、路由、消费详细日志：
-![输入图片说明](https://www.xuxueli.com/doc/static/xxl-mq/images/img_04.png "在这里输入图片标题")
+![输入图片说明](https://www.xuxueli.com/project/static/xxl-mq/images/img_04.png "在这里输入图片标题")
 
 
 #### b、"串行消息" 测试：   
@@ -442,7 +452,7 @@ public void consume() {
 
 进入消息中心 "消息管理" 菜单，输入指定“topic = topic_sample_07” 查询。点击所生产消息的 “查看消费轨迹”，可见最大和最小生产时间相差1S，说明 1S 内客户端生产了 1W条消息、且 100% 投递成功，即单机TPS过万；
 
-![输入图片说明](https://www.xuxueli.com/doc/static/xxl-mq/images/img_14.png "在这里输入图片标题")
+![输入图片说明](https://www.xuxueli.com/project/static/xxl-mq/images/img_14.png "在这里输入图片标题")
 
 #### 其他测试
 如延时消息、重试消息 …… 可自行参考示例代码测试；
@@ -453,31 +463,31 @@ public void consume() {
 ### 3.1 运行报表：
 首页的运行报表界面，展示消费者服务、消息主题、消息数量等；支持以日期分布图、成功比例图方式查看消息生产消费情况。（注意：报表存在10min延迟）
 
-![输入图片说明](https://www.xuxueli.com/doc/static/xxl-mq/images/img_01.png "在这里输入图片标题")
+![输入图片说明](https://www.xuxueli.com/project/static/xxl-mq/images/img_01.png "在这里输入图片标题")
 
 ### 3.2 消息主题
 消息主题界面，可查看在线消息主题列表；
-![输入图片说明](https://www.xuxueli.com/doc/static/xxl-mq/images/img_08.png "在这里输入图片标题")
+![输入图片说明](https://www.xuxueli.com/project/static/xxl-mq/images/img_08.png "在这里输入图片标题")
 
 消息主题管理：支持在线管理 “消费主题”，维护消息主题属性：（详细属性，可查看章节 “ 4.2.1、消息主题（Topic）” ）
-![输入图片说明](https://www.xuxueli.com/doc/static/xxl-mq/images/img_11.png "在这里输入图片标题")
+![输入图片说明](https://www.xuxueli.com/project/static/xxl-mq/images/img_11.png "在这里输入图片标题")
 
 ### 3.3 消息管理
 消息管理界面，支持 "新增"、"编辑" 和 "删除" 实时消息数据，支持查看“消息消费轨迹”；
-![输入图片说明](https://www.xuxueli.com/doc/static/xxl-mq/images/img_06.png "在这里输入图片标题")
+![输入图片说明](https://www.xuxueli.com/project/static/xxl-mq/images/img_06.png "在这里输入图片标题")
 
 消息属性编辑：如下图所示，可修改消息属性：
-![输入图片说明](https://www.xuxueli.com/doc/static/xxl-mq/images/img_12.png "在这里输入图片标题")
+![输入图片说明](https://www.xuxueli.com/project/static/xxl-mq/images/img_12.png "在这里输入图片标题")
 
 消息归档/清理：支持在线归档、清理消息，可选择消息主题、归档策略*等；  
-![输入图片说明](https://www.xuxueli.com/doc/static/xxl-mq/images/img_13.png "在这里输入图片标题")
+![输入图片说明](https://www.xuxueli.com/project/static/xxl-mq/images/img_13.png "在这里输入图片标题")
 
 ### 3.4 消费者服务管理
 消费者服务管理界面，可查看服务列表：
-![输入图片说明](https://www.xuxueli.com/doc/static/xxl-mq/images/img_10.png "在这里输入图片标题")
+![输入图片说明](https://www.xuxueli.com/project/static/xxl-mq/images/img_10.png "在这里输入图片标题")
 
 点击 “查看注册节点”，可查看消费者服务在线节点，以及 “注册节点/UUID” 与 “责任分区范围”（用于消息分区路由）。
-![输入图片说明](https://www.xuxueli.com/doc/static/xxl-mq/images/img_15.png "在这里输入图片标题")
+![输入图片说明](https://www.xuxueli.com/project/static/xxl-mq/images/img_15.png "在这里输入图片标题")
 
 
 ## 四、总体设计
@@ -500,7 +510,7 @@ XXL-MQ整体基于 “存算分离” 与 “分区机制” 的设计思想：
 
 #### 4.1.3、架构图
 
-![输入图片说明](https://www.xuxueli.com/doc/static/xxl-mq/images/img_03.png "在这里输入图片标题")
+![输入图片说明](https://www.xuxueli.com/project/static/xxl-mq/images/img_03.png "在这里输入图片标题")
 
 ### 4.2、消息核心模型
 
@@ -562,9 +572,10 @@ XXL-MQ 核心模型包括：
 同时，提供消息中心控制台，支持通过线上化页面针对 消息主题、消息数据、消费者服务 等进行管理。
 
 #### 4.3.2、海量数据堆积       
-消息中心数据存储（Store），原生兼容支持 "MySQL、TIDB" 两种存储方式，前者支持千万级消息堆积，后者支持百亿级别消息堆积（TIDB理论上无上限）；
+消息中心数据存储（Store），原生兼容支持 "MySQL、TIDB" 两种存储方式；消息存储进行冷热设计，支持海量消息堆积（Mysql存储支持亿级；TiDB存储支持100亿级）；支持滚动式清理归档，开启后理论无容量上限；
 
 可视情况选择使用，当选择TIDB时，仅需要修改消息中心数据库连接jdbc地址配置即可，其他部分如SQL和驱动兼容MySQL和TIDB使用，不需修改。
+
 
 ### 4.4、客户端 设计
 #### 4.4.1、Producer 设计      
@@ -598,6 +609,63 @@ XXL-MQ 核心模型包括：
 ### 4.6 超时控制
 支持自定义消息超时时间，消息消费超时将会主动中断；
 
+### 4.7 消息流转流程
+
+XXL-MQ 采用分区式路由和存储机制、以及动态分区分配和消费平衡机制，确保消息的可靠传递和系统可扩展性。下图展示了从生产者到消费者的完整消息传递流程：
+
+![输入图片说明](https://www.xuxueli.com/project/static/xxl-mq/images/img_16.png "在这里输入图片标题")
+
+#### 4.7.1、生产阶段
+
+生产者启动时与Broker建立连接，生产者客户端负责将业务消息投递给Broker服务，Broker侧负责接受消息后进行分区路由以及存储，核心环节如下：
+- 客户端生产消息：业务投递消息后，首先写入生产者内部客户端内存queue；
+- 异步批量投递：客户端通过异步线程处理消息投递工作，批量读取queue中新消息数据，并基于消息中心OpenAPI进行批量消息投递；
+- 消息分区路由：Broker接收投递消息后，数据首先进入内存queue；然后，Broker根据消息Topic设置的分区路由策略计算分区ID（固定1W分区）；
+- 消息存储：消息分区路由计算完成后，更新消息分区ID信息，并最终写入消息Store中（XXL-MQ当前为存算分离架构，原生支持Mysql、TIDB）；  
+
+至此，生产者消息生产及Broker存储落地完成。
+
+#### 4.7.3、消费阶段
+
+消费者启动时与Broker建立连接，消费者主动进行在线节点注册，通过动态分区分配和消费平衡机制，实现消费者责任分区范围分配，基于此消费者针对责任分区进行消息拉取和消费，核心环节为：
+- 消费者注册：消费者启动后，主动进行在线节点注册，Broker可以实时感知消费者全量在线节点；
+- 责任分区分配：Broker基于消费者在线节点信息，可针对每个消费者计算分配“责任分区范围”（系统固定总分区1W，计算所负责的分区区间）；
+- 消费动态平衡：消费者新节点上线后，Broker支持集群间实时感知，并进行全局消费动态平衡，即重新进行责任分区分配；
+- 消费者拉取：消费者完成“责任分区分配”后，消费者会通过Broker拉取所负责分区的消息数据；
+- 消费者消费数据：消费者拉取到消息数据后会进行消费，并回调Broker更新消费结果。
+
+至此，消费者消费平衡（责任分区分配）和消息拉取和消费完成。
+
+### 4.8 Docker Compose 快速部署 
+
+支持通过 Docker Compose 方式部署并启动 XXL-MQ，包括：数据库、调度中心、示例执行器。
+
+- 第一步：克隆 XXL-MQ
+```
+git clone --branch "$(curl -s https://api.github.com/repos/xuxueli/xxl-mq/releases/latest | jq -r .tag_name)" https://github.com/xuxueli/xxl-mq.git
+```
+
+- 第二步：构建 XXL-MQ
+```
+// 注意：如下命令需要在项目仓库根目录执行
+mvn clean package -Dmaven.test.skip=true
+```
+
+- 第三步：配置 XXL-MQ
+```
+// 注意：前往docker目录，自定义 .env 配置；如修改 MYSQL_PATH 配置设置Mysql数据持久化目录；
+cd ./docker
+cat .env
+```
+
+- 第四步：启动 XXL-MQ
+```
+// 启动 
+docker compose up -d
+
+// 停止
+docker compose down
+```
 
 ## 五、消息中心 OpenApi
 
@@ -613,30 +681,25 @@ API服务请求参考代码：com.xxl.mq.core.test.openapi.OpenApiClientTest
 说明：客户端（消费端）注册时使用，消息中心会实时感知注册成功的消费者进行分区分配及消息路由；
 
 ------
+地址格式：{消息中心根地址}/openapi/registry
+
+Header：
+    XXL-MQ-ACCESS-TOKEN : {消息中心通讯AccessToken}
+
 请求数据JSON格式，放置在 RequestBody：
     {
-      "service": "brokerService",
-      "method": "registryRemove",
-      "params": [
-        {
-          "accesstoken": "{消息中心通讯TOKEN}",
-          "appname": "{消费者服务appkey}",
-          "instanceUuid": "{消费者服务实例UUID，可自定义，但需保持唯一}",
-          "topicList": [
+        "appname": "{消费者服务appkey}",
+        "instanceUuid": "{消费者服务实例UUID，可自定义，但需保持唯一}",
+        "topicList": [
             "{消息主题Topic",
             "{消息主题Topic}"
-          ]
-        }
-      ]
+        ]
     }
 
 响应数据JSON格式：
     {
-        "error":"",                             // 系统异常信息，默认为空；非空时表示发生系统异常；
-        "data":{
-            "code":200,                         // 业务状态码；200 表示正常、其他失败；
-            "msg":""                            // 业务错误提示消息；
-        }
+        "code":200,                         // 业务状态码；200 表示正常、其他失败；
+        "msg":""                            // 业务错误提示消息；
     }
 ```
 
@@ -645,32 +708,25 @@ API服务请求参考代码：com.xxl.mq.core.test.openapi.OpenApiClientTest
 说明：客户端（消费端）注册摘除时使用，消息中心会实时感知注册成功的消费者进行分区分配及消息路由；
 
 ------
-地址格式：{消息中心根地址}/openapi
+地址格式：{消息中心根地址}/openapi/registryRemove
+
+Header：
+    XXL-MQ-ACCESS-TOKEN : {消息中心通讯AccessToken}
 
 请求数据JSON格式，放置在 RequestBody：
     {
-      "service": "brokerService",
-      "method": "registryRemove",
-      "params": [
-        {
-          "accesstoken": "{消息中心通讯TOKEN}",
-          "appname": "{消费者服务appkey}",
-          "instanceUuid": "{消费者服务实例UUID，可自定义，但需保持唯一}",
-          "topicList": [
+        "appname": "{消费者服务appkey}",
+        "instanceUuid": "{消费者服务实例UUID，可自定义，但需保持唯一}",
+        "topicList": [
             "{消息主题Topic}",
             "{消息主题Topic}"
-          ]
-        }
-      ]
+        ]
     }
 
 响应数据JSON格式：
     {
-        "error":"",                             // 系统异常信息，默认为空；非空时表示发生系统异常；
-        "data":{
-            "code":200,                         // 业务状态码；200 表示正常、其他失败；
-            "msg":""                            // 业务错误提示消息；
-        }
+        "code":200,                         // 业务状态码；200 表示正常、其他失败；
+        "msg":""                            // 业务错误提示消息；
     }
 ```
 
@@ -679,40 +735,33 @@ API服务请求参考代码：com.xxl.mq.core.test.openapi.OpenApiClientTest
 说明：生产消息时使用，支持批量消息生产；
 
 ------
-地址格式：{消息中心根地址}/openapi
+地址格式：{消息中心根地址}/openapi/produce
+
+Header：
+    XXL-MQ-ACCESS-TOKEN : {消息中心通讯AccessToken}
 
 请求数据JSON格式，放置在 RequestBody：
     {
-      "service": "brokerService",
-      "method": "produce",
-      "params": [
-        {
-          "accesstoken": "{消息中心通讯TOKEN}",
-          "messageList": [
+        "messageList": [
             {
-              "topic": "{消息主题Topic}",
-              "data": "{消息数据}",
-              "bizId": {业务参数ID，选填；仅Topic路由策略为“Hash”时生效，用于分区路由},
-              "effectTime": {消息生效时间，选填，为空时表示立即生效；格式为时间戳/毫秒}
+                "topic": "{消息主题Topic}",
+                "data": "{消息数据}",
+                "bizId": {业务参数ID，选填；仅Topic路由策略为“Hash”时生效，用于分区路由},
+                "effectTime": {消息生效时间，选填，为空时表示立即生效；格式为时间戳/毫秒}
             },
             {
-              "topic": "{消息主题Topic}",
-              "data": "{消息数据}",
-              "bizId": {业务参数ID，选填；仅Topic路由策略为“Hash”时生效，用于分区路由},
-              "effectTime":  {消息生效时间，选填，为空时表示立即生效；格式为时间戳/毫秒}
+                "topic": "{消息主题Topic}",
+                "data": "{消息数据}",
+                "bizId": {业务参数ID，选填；仅Topic路由策略为“Hash”时生效，用于分区路由},
+                "effectTime":  {消息生效时间，选填，为空时表示立即生效；格式为时间戳/毫秒}
             }
-          ]
-        }
-      ]
+        ]
     }
 
 响应数据JSON格式：
     {
-        "error":"",                             // 系统异常信息，默认为空；非空时表示发生系统异常；
-        "data":{
-            "code":200,                         // 业务状态码；200 表示正常、其他失败；
-            "msg":""                            // 业务错误提示消息；
-        }
+        "code":200,                         // 业务状态码；200 表示正常、其他失败；
+        "msg":""                            // 业务错误提示消息；
     }
 ```
 
@@ -721,42 +770,35 @@ API服务请求参考代码：com.xxl.mq.core.test.openapi.OpenApiClientTest
 说明：消费消息时使用，支持批量回调消息消费结果；
 
 ------
-地址格式：{消息中心根地址}/openapi
+地址格式：{消息中心根地址}/openapi/produce
+
+Header：
+    XXL-MQ-ACCESS-TOKEN : {消息中心通讯AccessToken}
 
 请求数据JSON格式，放置在 RequestBody：
     {
-      "service": "brokerService",
-      "method": "consume",
-      "params": [
-        {
-          "accesstoken": "{消息中心通讯TOKEN}",
-          "messageList": [
+        "messageList": [
             {
-              "id": {消息ID},
-              "topic": "{消息主题Topic}",
-              "status": {消息状态：0-初始状态，1-消费中，2-消费成功，3-消费失败，4-消费超时},
-              "consumeLog": "{消息消费日志，用于问题追溯，可选}",
-              "consumeInstanceUuid": "{消费者服务实例UUID，可自定义，但需保持唯一}",
+                "id": {消息ID},
+                "topic": "{消息主题Topic}",
+                "status": {消息状态：0-初始状态，1-消费中，2-消费成功，3-消费失败，4-消费超时},
+                "consumeLog": "{消息消费日志，用于问题追溯，可选}",
+                "consumeInstanceUuid": "{消费者服务实例UUID，可自定义，但需保持唯一}",
             },
             {
-              "id": {消息ID},
-              "topic": "{消息主题Topic}",
-              "status": {消息状态：0-初始状态，1-消费中，2-消费成功，3-消费失败，4-消费超时},
-              "consumeLog": "{消息消费日志，用于问题追溯，可选}",
-              "consumeInstanceUuid": "{消费者服务实例UUID，可自定义，但需保持唯一}"
+                "id": {消息ID},
+                "topic": "{消息主题Topic}",
+                "status": {消息状态：0-初始状态，1-消费中，2-消费成功，3-消费失败，4-消费超时},
+                "consumeLog": "{消息消费日志，用于问题追溯，可选}",
+                "consumeInstanceUuid": "{消费者服务实例UUID，可自定义，但需保持唯一}"
             }
-          ]
-        }
-      ]
+        ]
     }
 
 响应数据JSON格式：
     {
-        "error":"",                             // 系统异常信息，默认为空；非空时表示发生系统异常；
-        "data":{
-            "code":200,                         // 业务状态码；200 表示正常、其他失败；
-            "msg":""                            // 业务错误提示消息；
-        }
+        "code":200,                         // 业务状态码；200 表示正常、其他失败；
+        "msg":""                            // 业务错误提示消息；
     }
 ```
 
@@ -765,33 +807,26 @@ API服务请求参考代码：com.xxl.mq.core.test.openapi.OpenApiClientTest
 说明：Pull消息前置校验，包括分区、实例ID、消费者appkey等合法校验；
 
 ------
-地址格式：{消息中心根地址}/openapi
+地址格式：{消息中心根地址}/openapi/pullPreCheck
+
+Header：
+    XXL-MQ-ACCESS-TOKEN : {消息中心通讯AccessToken}
 
 请求数据JSON格式，放置在 RequestBody：
     {
-      "service": "brokerService",
-      "method": "pullPreCheck",
-      "params": [
-        {
-          "accesstoken": "{消息中心通讯TOKEN}",
-          "appname": "{消费者服务appkey}",
-          "instanceUuid": "{消费者服务实例UUID，可自定义，但需保持唯一}",
-          "topicList": [
+        "appname": "{消费者服务appkey}",
+        "instanceUuid": "{消费者服务实例UUID，可自定义，但需保持唯一}",
+        "topicList": [
             "{消息主题Topic}",
             "{消息主题Topic}"
-          ],
-          "batchsize": {批量拉取消息数量}
-        }
-      ]
+        ],
+        "batchsize": {批量拉取消息数量}
     }
 
 响应数据JSON格式：
     {
-        "error":"",                             // 系统异常信息，默认为空；非空时表示发生系统异常；
-        "data":{
-            "code":200,                         // 业务状态码；200 表示正常、其他失败；
-            "msg":""                            // 业务错误提示消息；
-        }
+        "code":200,                         // 业务状态码；200 表示正常、其他失败；
+        "msg":""                            // 业务错误提示消息；
     }
 ```
 
@@ -800,47 +835,40 @@ API服务请求参考代码：com.xxl.mq.core.test.openapi.OpenApiClientTest
 说明：Pull消息数据，同时会将Pull成功消息改为“消费中”状态避免重复拉取；
 
 ------
-地址格式：{消息中心根地址}/openapi
+地址格式：{消息中心根地址}/openapi/pullAndLock
+
+Header：
+    XXL-MQ-ACCESS-TOKEN : {消息中心通讯AccessToken}
 
 请求数据JSON格式，放置在 RequestBody：
     {
-      "service": "brokerService",
-      "method": "pullAndLock",
-      "params": [
-        {
-          "accesstoken": "{消息中心通讯TOKEN}",
-          "appname": "{消费者服务appkey}",
-          "instanceUuid": "{消费者服务实例UUID，可自定义，但需保持唯一}",
-          "topicList": [
+        "appname": "{消费者服务appkey}",
+        "instanceUuid": "{消费者服务实例UUID，可自定义，但需保持唯一}",
+        "topicList": [
             "{消息主题Topic}",
             "{消息主题Topic}"
-          ],
-          "batchsize": {批量拉取消息数量}
-        }
-      ]
+        ],
+        "batchsize": {批量拉取消息数量}
     }
 
 响应数据JSON格式：
     {
-        "error":"",                             // 系统异常信息，默认为空；非空时表示发生系统异常；
-        "data":{
-            "code":200,                         // 业务状态码；200 表示正常、其他失败；
-            "msg":"",                            // 业务错误提示消息；
-            "data":[
-                {
-                  "id": {消息ID},
-                  "topic": "{消息主题Topic}",
-                  "data": "{消息数据}",
-                  "effectTime":  {消息生效时间，格式为时间戳/毫秒}
-                }
-            ]
-        }
+        "code":200,                         // 业务状态码；200 表示正常、其他失败；
+        "msg":"",                           // 业务错误提示消息；
+        "data":[
+            {
+              "id": {消息ID},
+              "topic": "{消息主题Topic}",
+              "data": "{消息数据}",
+              "effectTime":  {消息生效时间，格式为时间戳/毫秒}
+            }
+        ]
     }
 ```
 
 
 ## 六、版本更新日志
-### 6.1 版本V1.1.0 新特性
+### v1.1.0 Release Notes
 - 1、简单易用: 一行代码即可发布一条消息; 一行注解即可订阅一个消息主题;
 - 2、部署简单: 除ZK之外不依赖第三方服务;
 - 3、三种消息模式: TOPIC(广播消息)模型、QUEUE(并发队列)模型 和 SERIAL_QUEUE(串行队列)模型,下文将会详细讲解:
@@ -852,7 +880,7 @@ API服务请求参考代码：com.xxl.mq.core.test.openapi.OpenApiClientTest
 - 8、Delay执行: 支持设置消息的延迟生效时间, 到达设置的Delay执行时间时该消息才会被消费 ,提供DelayQueue的功能;
 - 9、消息重试: 支持设置消息的重试次数, 在消息执行失败后将会按照设置的值进行消息重试执行,直至重试次数耗尽或者执行成功;
 
-### 6.2 版本V1.1.1 特性
+### v1.1.1 Release Notes
 - 1、项目groupId改为com.xuxueli，为推送maven中央仓库做准备；
 - 2、项目推送Maven中央仓库；
 - 3、底层系统优化，CleanCode等；
@@ -861,7 +889,7 @@ API服务请求参考代码：com.xxl.mq.core.test.openapi.OpenApiClientTest
 - 6、broadcast 广播消息时ZK 发送方不进行watch, 否则发送方也会监听到；
 - 7、修复一处因ReentrantLock导致可能死锁的问题；
 
-### 6.3 版本V1.2.0 Release Notes[2018-11-28]
+### v1.2.0 Release Notes[2018-11-28]
 - 1、client端与Broker长链初始化优化，防止重复创建连接。
 - 2、POM多项依赖升级；
 - 3、UI组件升级；
@@ -898,28 +926,28 @@ API服务请求参考代码：com.xxl.mq.core.test.openapi.OpenApiClientTest
 - 30、文档完善：消息模型说明，延时消息说明、事务消息说明、失败重试、超时控制说明，
 
 
-### 6.4 版本 v1.2.1 Release Notes[2018-12-02]
+### v1.2.1 Release Notes[2018-12-02]
 - 1、单机TPS过万：示例项目中新增功能测试、性能测试用例，以及消息生产、消费、成功率等方便的数据分析；可参考示例项目性能测试用例（章节 “2.6 功能测试 & 性能测试”），单机TPS过万；
 - 2、底层long polling监控keys非法去重问题修复；
 - 3、注册逻辑优化，批量注册，提高注册性能，降低注册中心压力；
 - 4、消息中心RPC服务支持自定义注册IP地址；
 - 5、消息中心内置注册中心线程数优化，精简；
 
-### 6.5 版本 v1.2.2 Release Notes[2018-12-21]
+### v1.2.2 Release Notes[2018-12-21]
 - 1、访问令牌（accessToken）：为提升系统安全性，消息中心和客户端进行安全性校验，双方AccessToken匹配才允许通讯；
 - 2、支持批量注册、摘除，提升注册发现性能；升级 xxl-rpc 至 v1.3.1;
 - 3、升级 pom 依赖至较新版本；
 - 4、表结构调整提升兼容性，表名转小写；
 - 5、客户端取消Consumer非空的限制；
 
-### 6.6 版本 v1.3.0 Release Notes[2025-02-07]
+### v1.3.0 Release Notes[2025-02-07]
 - 1、【增强】消费者分组属性 "group" 支持为空，为空时自动赋值UUID，方便实现多分组广播消费；
-- 2、【增强】海量数据堆积：消息数据存储在DB中，原生兼容支持 "MySQL、TIDB" 两种存储方式，前者支持千万级消息堆积，后者支持百亿级别消息堆积（TIDB理论上无上限）；
+- 2、【增强】海量数据堆积：消息数据存储在DB中，原生兼容支持 "MySQL、TIDB" 两种存储方式；
 - 3、【优化】消费者批量注册发现，提高注册发现性能；
 - 4、【优化】消息流转日志格式优化，提升日志可读性；
 - 5、【优化】升级xxl-rpc、xxl-registry至较新版本，Broker注册发现服务做适配性优化；
 
-### 6.7 版本 v1.4.0 Release Notes[2025-05-24]
+### v1.4.0 Release Notes[2025-05-24]
 - 1、【重构】XXL-MQ 核心代码重构，基于“存算分离”与“分区机制”设计思想。在轻量级、分布式的基础上，强化高吞吐、海量消息及水平扩展能力。；
 - 2、【新增】存算分离：消息中心（Broker）与消息存储层（Store）解耦。消息中心 提供消息OpenApi以及消息控制台管理能力；消息存储层 提供消息存储能力。得益于存算分离系统设计，消息中心支持水平扩展，支持线性提升消息吞吐及存储能力。
 - 3、【新增】分区机制：针对消息数据进行分区路由计算及隔离，结合在线消费者进行 “分区动态平衡分配”（每个消费者分配负责分区区间），实现消费者与消息数据的灵活路由绑定。基于分区机制，灵活实现并行、串行、分片、Hash、广播...等多消息类型，保障系统高吞吐特性。
@@ -930,14 +958,14 @@ API服务请求参考代码：com.xxl.mq.core.test.openapi.OpenApiClientTest
   - 广播消息：消息发送后，广播发送给相关主题全部在线消费者。适用于广播消息场景，如广播通知、广播更新缓存等；
   - 延时消息：支持设置消息的延迟生效时间，到达设置的生效时间时该消息才会被消费。适用于延时消费场景，如订单超时取消、定时发送邮件等；
   - 失败重试消息：支持设置消息的失败重试次数，自定义重试间隔侧路，消息失败时会主动进行重试消费，直至重试次数耗尽或者消费成功。
-- 5、【增强】海量消息：消息存储基于DB实现，支持Mysql、TiDB多存储介质；消息存储进行冷热设计，并滚动式清理归档，支持海量消息堆积（Mysql存储支持千万级；TiDB存储支持10亿级/理论无上限）。
+- 5、【增强】海量消息：消息存储基于DB实现，支持Mysql、TiDB多存储介质；消息存储进行冷热设计，并滚动式清理归档，支持海量消息堆积。
 - 6、【新增】超时控制: 支持自定义消息超时时间，消息消费超时将会主动中断；
 - 7、【新增】跨语言/OpenAPI：提供语言无关的消息中心 OpenAPI（RESTFUL 格式），提供消息生产、拉取及消费等能力，实现多语言支持；
 - 8、【增强】易用性提升: 一行代码即可发布一条消息，一行注解即可订阅一个消息主题，接入灵活方便；
 - 9、【增强】消息可视化: 提供消息中心Web控制台，可在线管理消息主题、消息数据，查看消费数据及消费轨迹等；
 - 10、【新增】容器化：提供官方Docker镜像，并实时更新推送DockerHub，进一步实现产品开箱即用；
 
-### 6.8 版本 v1.4.1 Release Notes[2025-07-20]
+### v1.4.1 Release Notes[2025-07-20]
 - 1、【增强】客户端新增消费者开关（xxl.mq.client.consumer.enabled），支持主动关闭客户端消费功能，针对只需要消息生产场景可降低系统资源损耗；
 - 2、【优化】客户端SDK终止逻辑优化，避免启动失败时销毁异常；
 - 3、【优化】客户端SDK消息校验逻辑优化，针对非法topic(长度>100)与非法数据(长度>4000)，主动输出错误日志、辅助快速定位业务问题；
@@ -945,21 +973,92 @@ API服务请求参考代码：com.xxl.mq.core.test.openapi.OpenApiClientTest
 - 5、【优化】注册实例清理SQL改为非别名方式，兼容Mysql8.0及以上版本；
 - 6、【优化】升级多项依赖至较新版本；
 
-### 6.9 版本 v1.4.2 Release Notes[迭代中]
-- 7、【TODO】消费者线程优化：单消费者支持多线程并行消费；
-- 8、【TODO】消息管理界面优化：支持 生效时间、新增时间 多种排序方式；
+### v1.5.0 特性[2025-08-16]
+- 1、【升级】项目升级 SpringBoot3 + JDK17；
+- 2、【升级】升级多项依赖至较新版本，如springboot、spring、jakarta等，适配JDK17；
+- 3、【新增】归档消息支持状态筛选(ISSUE-46);
+
+### v1.6.0 Release Notes[2025-09-21]
+- 1、【安全】登录安全升级，密码加密处理算法从Md5改为Sha256；
+  ```
+  // 1、用户表password字段需要调整长度，执行如下命令
+  ALTER TABLE xxl_mq_user
+      MODIFY COLUMN `password` varchar(100) NOT NULL COMMENT '密码加密信息';
+      
+  // 2、存量用户密码需要修改，可执行如下命令将密码初始化 “123456”；也可以自行通过 “SHA256Tool.sha256” 工具生成其他初始化密码；
+  UPDATE xxl_mq_user t SET t.password = '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92' WHERE t.username = {用户名};
+  ```
+- 2、【优化】系统日志调整，支持启动时指定 -DLOG_HOME 参数自定义日志位置；同时优化日志格式提升易读性；
+- 3、【优化】登录态持久化逻辑调整，简化代码逻辑；
+- 4、【优化】异常页面处理逻辑优化，新增兜底落地页配置；
+- 5、【优化】登录信息页面空值处理优化，避免空值影响ftl渲染；
+
+### v1.7.0 Release Notes[2025-09-27]
+- 1、【重构】UI框架重构升级，提升交互体验；
+- 2、【优化】调整资源加载逻辑，移除不必要的拦截器逻辑，提升页面加载效率；
+- 3、【优化】修改密码功能优化，要求新旧密码输入，提升安全性；
+- 4、【修复】服务管理接口优化，解决搜索参数不生效问题；
+- 5、【升级】升级多项依赖至较新版本；
+
+### v1.8.0 Release Notes[2025-10-08]
+- 1、【升级】通讯组件升级，标准化RESTful格式通讯协议以及鉴权逻辑；
+- 2、【优化】数据表格组件分页字段规范，统一前后端交互字段；
+- 3、【优化】TAB组件逻辑优化，避免小概率情况下首页加载失败问题；
+- 4、【修复】Hash路由策略逻辑调整，避免小概率情况下分区分配异常问题；
+- 5、【升级】升级多项依赖至较新版本；
+
+### v1.9.0 Release Notes[2025-12-28]
+- 1、【升级】升级至 SpringBoot4；升级多项maven依赖至较新版本，如 spring、mybatis、xxl-sso 等；
+- 2、【新增】新增支持通过“业务ID”进行消息建设和归档消息检索；
+- 3、【优化】增加主题皮肤选项并优化界面交互；
+- 4、【优化】表格交互优化：优化分页显示配置；禁用分页循环；多选行操作优化/默认单选；
+
+### v1.9.1 Release Notes[2026-06-07]
+- 1、【优化】Topic消费者服务隔离，限制消息中心绑定的Appname才允许消费（ISSUE-53）；
+- 2、【优化】消息中心OpenAPI校验token调整，由“XXL_MQ_ACCESS_TOKEN”调整为“XXL-MQ-ACCESS-TOKEN”，兼容nginx代理场景参数传递（本版本兼容旧版本参数，客户端不需要升级）；
+- 3、【调整】消息中心移除context-path前缀配置项，简化客户端配置；
+  （存量客户端升级需要注意：升级后需要将配置项 "xxl.mq.admin.address" 中的 context-path 前缀移除）
+- 4、【新增】新增 Docker Compose 配置，支持一键配置启动调度中心集群；
+
+<details>
+    <summary>Docker Compose启动步骤：</summary>    
+
+    ```
+    // 下载 XXL-MQ
+    git clone --branch "$(curl -s https://api.github.com/repos/xuxueli/xxl-mq/releases/latest | jq -r .tag_name)" https://github.com/xuxueli/xxl-mq.git
+    // 构建 XXL-MQ
+    mvn clean package -Dmaven.test.skip=true
+    // 配置 XXL-MQ（前往docker目录，自定义 .env）
+    cd ./docker
+    cat .env
+    // 启动 XXL-MQ
+    docker compose up -d
+    // 停止 XXL-MQ
+    docker compose down
+    ```
+</details>
+
+- 5、【重构】项目结构AI Ready重构，将业务逻辑与数据访问逻辑分离，提升项目可读性与可维护性；
+- 6、【升级】升级多项maven依赖至较新版本，如 spring、mybatis、xxl-sso 等；
+
+
+### v1.9.2 Release Notes[ING]
+- 5、【ING】注册节点完善：展示IP、时间等扩展信息；
+- 6、【ING】消费者限流：消费preCheck时校验topic状态与限流控制，增加限流控制逻辑；
 
 
 ### TODO
+- 消费者线程优化：单消费者支持多线程并行消费；
+- 消息管理界面优化：支持 生效时间、新增时间 多种排序方式；
 - 考虑移除 mysql 强依赖的，迁移 jpa 进一步提升通用型。
 - 客户端，Server端支持消息落磁盘；发送失败，存储失败时，写磁盘，避免消息丢失；LocalQueue消息可能丢失，考虑LocalFile；
 - producer消息，生成UUID，推送失败重复推送，同时避免重复；
 - 延迟消息方案优化：增加时间轮算法；
 - 消息告警功能增强，目前仅支持失败告警，考虑支持消息堆积告警、阻塞告警等，Topic扩展属性存储阈值；30分钟统计一次消息情况, 将会根据topic分组, 堆积超过阈值的topic将会在报警邮件报表中进行记录;
 - 消息主题界面，支持查看在线消费者列表；consumer：topic+group 在线展示；producer：在线展示；
-- 优先级队列，环境属性。
 - 超时消息处理：stuck消息，由标记“失败”改为标记“未消费”状态，可避免消费链路问题导致丢消息（现状，不会重复消费），但会导致小概率重复消费（需要实现幂等）；
 - 消息等级：Topic优先级处理，拆分不同messagequeue；
+- 注册节点完善：展示IP、时间等扩展信息；
 
 
 ## 七、其他
